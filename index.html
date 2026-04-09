@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SecureBank - Full Flow</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+body { height: 100vh; background: linear-gradient(135deg, #0a1f44, #1c3d5a, #2a5298); overflow: hidden; }
+.bg-shape { position: absolute; border-radius: 50%; opacity: 0.2; }
+.shape1 { width: 300px; height: 300px; background: #00c6ff; top: -50px; left: -50px; }
+.shape2 { width: 250px; height: 250px; background: #0072ff; bottom: -60px; right: -60px; }
+.container { height: 100%; display: flex; justify-content: center; align-items: center; }
+.card { width: 340px; padding: 35px; border-radius: 20px; background: rgba(255,255,255,0.1); backdrop-filter: blur(20px); color: white; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.4); }
+.card.login-big { width: 380px; }
+.logo { width: 60px; height: 60px; margin: auto; margin-bottom: 10px; border-radius: 50%; background: linear-gradient(135deg, #00c6ff, #0072ff); display: flex; justify-content: center; align-items: center; font-size: 28px; }
+h1 { margin-bottom: 5px; }
+p { font-size: 14px; color: #ddd; margin-bottom: 20px; }
+.input-box { position: relative; }
+.input-box input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 10px; border: none; outline: none; }
+/* extra space between username & password */
+#password { margin-top: 15px; }
+#loginCard input { padding: 15px; font-size: 16px; }
+.eye { position: absolute; right: 10px; top: 22px; cursor: pointer; }
+button { width: 100%; padding: 12px; border-radius: 10px; border: none; background: linear-gradient(90deg, #00c6ff, #0072ff); color: white; font-size: 15px; cursor: pointer; transition: 0.3s; }
+button:hover { transform: scale(1.05); }
+.footer { margin-top: 15px; font-size: 12px; color: #bbb; }
+.error { color: #ff6b6b; font-size: 12px; }
+.success { color: #00ffcc; font-size: 13px; }
+.link { font-size: 12px; margin-top: 10px; cursor: pointer; color: #ddd; }
+.hidden { display: none; }
+.otp-display { font-size: 18px; letter-spacing: 5px; margin-top: 10px; }
+/* ✅ ADD THIS ABOVE */
+.otp-inputs {
+display: flex;
+justify-content: center;
+flex-wrap: nowrap;
+}
+
+/* existing code (just change width) */
+.otp-inputs input {
+width: 35px;  /* changed from 40px */
+height: 45px;
+text-align: center;
+font-size: 18px;
+margin: 5px;
+border-radius: 8px;
+border: none;
+}
+.timer { font-size: 12px; margin-top: 5px; color: #00ffcc; }
+</style>
+</head>
+
+<body>
+<div class="bg-shape shape1"></div>
+<div class="bg-shape shape2"></div>
+
+<div class="container">
+
+<!-- REGISTER -->
+<div class="card" id="registerCard">
+<div class="logo">🏦</div>
+<h1>SecureBank</h1>
+<p>Create Account</p>
+
+<div class="input-box">
+<input type="text" id="username" placeholder="Username">
+<div class="error" id="userError"></div>
+</div>
+
+<div class="input-box">
+<input type="password" id="password" placeholder="Create Password">
+<span class="eye" onclick="toggle('password')">👁️</span>
+<div class="error" id="passError"></div>
+</div>
+
+<div class="input-box">
+<input type="password" id="confirmPassword" placeholder="Confirm Password">
+<span class="eye" onclick="toggle('confirmPassword')">👁️</span>
+<div class="error" id="confirmError"></div>
+</div>
+
+<div class="success" id="successMsg"></div>
+<button onclick="register()">Register</button>
+<div class="footer">©️ 2026 SecureBank</div>
+</div>
+
+<!-- LOGIN -->
+<div class="card login-big hidden" id="loginCard">
+<div class="logo">🏦</div>
+<h1>SecureBank</h1>
+<p>Safe • Secure • Trusted</p>
+
+<input type="text" id="loginUser" placeholder="Customer ID">
+<input type="password" id="loginPass" placeholder="Password">
+
+<div class="error" id="loginError"></div>
+
+<button onclick="login()">Login</button>
+<div class="link" onclick="showForgot()">Forgot Password?</div>
+</div>
+
+<!-- FORGOT PASSWORD -->
+<div class="card hidden" id="forgotCard">
+<div class="logo">🏦</div>
+<h1>Reset Password</h1>
+<p>Enter Username & New Password</p>
+
+<input type="text" id="fpUser" placeholder="Username">
+<input type="password" id="fpPass" placeholder="New Password">
+<input type="password" id="fpConfirm" placeholder="Confirm Password">
+
+<div class="error" id="fpError"></div>
+<div class="success" id="fpSuccess"></div>
+
+<button onclick="resetPassword()">Update Password</button>
+</div>
+
+<!-- OTP PAGE -->
+<div class="card hidden" id="otpCard">
+<div class="logo">🏦</div>
+<h1>OTP Verification</h1>
+<p>Click to view OTP & enter below</p>
+
+<div>
+<span onclick="showOTP()" style="cursor:pointer">👁️ View OTP</span>
+<div class="otp-display" id="otpDisplay"></div>
+<div class="timer" id="timer"></div>
+</div>
+
+<div class="otp-inputs">
+<input maxlength="1" class="otp">
+<input maxlength="1" class="otp">
+<input maxlength="1" class="otp">
+<input maxlength="1" class="otp">
+<input maxlength="1" class="otp">
+<input maxlength="1" class="otp">
+</div>
+
+<div class="error" id="otpError"></div>
+<button onclick="verifyOTP()">Verify OTP</button>
+<div class="link" onclick="resendOTP()">Resend OTP</div>
+</div>
+
+<!-- SUCCESS -->
+<div class="card hidden" id="successCard">
+<div class="logo">🏦</div>
+<h1>Login Successful</h1>
+<p>Welcome to SecureBank</p>
+</div>
+
+</div>
+
+<script>
+let savedUser = "";
+let savedPass = "";
+let generatedOTP = "";
+let timeLeft = 120;
+let timerInterval;
+let timerStarted = false;
+
+function toggle(id) {
+let x = document.getElementById(id);
+x.type = x.type === "password" ? "text" : "password";
+}
+
+function register() {
+let user = username.value;
+let pass = password.value;
+let confirm = confirmPassword.value;
+
+let userRegex = /^(?=.*[A-Za-z])(?=.*[0-9]).+$/;
+let passRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[@!#]).{8,}$/;
+
+if (!userRegex.test(user)) return userError.innerText="Username must have letters & numbers";
+if (!passRegex.test(pass)) return passError.innerText="Min 8 chars, 1 capital, 1 number, 1 special";
+if (pass !== confirm) return confirmError.innerText="Passwords do not match";
+
+savedUser = user;
+savedPass = pass;
+successMsg.innerText="Successfully Registered";
+
+setTimeout(()=>{
+registerCard.classList.add("hidden");
+loginCard.classList.remove("hidden");
+},1500);
+}
+
+function login(){
+if(loginUser.value===savedUser && loginPass.value===savedPass){
+generateOTP();
+loginCard.classList.add("hidden");
+otpCard.classList.remove("hidden");
+}else{
+loginError.innerText = "Invalid Password";
+}
+}
+
+function showForgot(){
+loginCard.classList.add("hidden");
+forgotCard.classList.remove("hidden");
+}
+
+function resetPassword(){
+let u = fpUser.value;
+let p = fpPass.value;
+let c = fpConfirm.value;
+let passRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[@!#]).{8,}$/;
+
+if(u !== savedUser) return fpError.innerText="Username not found";
+if(!passRegex.test(p)) return fpError.innerText="Invalid password format";
+if(p !== c) return fpError.innerText="Passwords do not match";
+
+savedPass = p;
+fpSuccess.innerText = "Password Updated Successfully";
+
+setTimeout(()=>{
+forgotCard.classList.add("hidden");
+loginCard.classList.remove("hidden");
+},1500);
+}
+
+function generateOTP(){
+generatedOTP = Math.floor(100000+Math.random()*900000).toString();
+otpDisplay.innerText="";
+timeLeft=120;
+timerStarted=false;
+clearInterval(timerInterval);
+timer.innerText="";
+}
+
+function showOTP(){
+
+// ✅ NEW: If expired, generate new OTP
+if(timeLeft <= 0){
+generateOTP();
+otpError.innerText = "New OTP generated";
+}
+
+otpDisplay.innerText = generatedOTP;
+
+if(!timerStarted){
+startTimer();
+timerStarted=true;
+}
+}
+
+function verifyOTP(){
+let entered="";
+document.querySelectorAll('.otp').forEach(i=>entered+=i.value);
+
+// ✅ block if expired
+if(timeLeft === 0){
+otpError.innerText = "OTP expired. Please resend OTP";
+return;
+}
+
+if(entered === generatedOTP){
+otpCard.classList.add("hidden");
+successCard.classList.remove("hidden");
+}else{
+otpError.innerText="Invalid OTP";
+}
+}
+
+function startTimer(){
+clearInterval(timerInterval);
+
+timerInterval=setInterval(()=>{
+let m=Math.floor(timeLeft/60);
+let s=timeLeft%60;
+
+timer.innerText=`Time Left: ${m}:${s<10?'0' + s: s}`;
+
+if(timeLeft<=0){
+clearInterval(timerInterval);
+timer.innerText="OTP Expired. Please click resend OTP";
+timeLeft = 0;
+return;
+}
+
+timeLeft--;
+},1000);
+}
+
+function resendOTP(){
+generateOTP();                  // create new OTP
+otpDisplay.innerText = "";      // hide old OTP
+otpError.innerText = "New OTP sent";
+document.querySelectorAll('.otp').forEach(i=>i.value=""); // clear inputs
+
+startTimer();                  // restart timer
+timerStarted = true;
+}
+
+const otpInputs=document.querySelectorAll('.otp');
+otpInputs.forEach((input,i)=>{
+input.addEventListener('input',()=>{if(input.value && i<otpInputs.length-1) otpInputs[i+1].focus();});
+input.addEventListener('keydown',(e)=>{if(e.key==='Backspace'&&!input.value&&i>0) otpInputs[i-1].focus();});
+});
+
+</script>
+</body>
+</html>.
